@@ -1,359 +1,426 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beduk - Device Monitoring Dashboard</title>
-    <!-- Tailwind CSS Styling Engine -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <!-- Chart.js Graph Framework Engine -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device Monitoring Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eef1f0;--panel:#fff;--ink:#16211f;--muted:#5d6b68;--line:#d5dcda;--accent:#0b6b5c;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1716;--panel:#172220;--ink:#e6efed;--muted:#93a5a1;--line:#2a3a37;--accent:#3fc1a8;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:32px}
+.login-card h1{margin:0 0 4px;font-size:22px;font-weight:600}
+.login-card p{margin:0 0 24px;color:var(--muted)}
+label{display:block;font-weight:500;margin:14px 0 4px}
+input,select{width:100%;padding:10px 12px;background:transparent;border:1px solid var(--line);border-radius:4px}
+.btn{cursor:pointer;background:var(--accent);color:#fff;border:0;border-radius:4px;padding:10px 16px;font-weight:500}
+.btn:disabled{opacity:.6;cursor:default}
+.login-card .btn{width:100%;margin-top:22px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.err{color:var(--bad);min-height:1.4em;margin-top:12px}
+/* dashboard */
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:18px;font-weight:600}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar select{width:auto;min-width:200px}
+option.no-data{color:var(--bad)}
+.who{color:var(--muted)}
+main{padding:24px;max-width:1200px;margin:0 auto}
+/* date slicer */
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:16px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.filters .grp{display:flex;flex-direction:column}
+.filters label{margin:0 0 2px;font-size:13px;color:var(--muted)}
+.filters input{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm{padding:8px 12px}
+.btn.on{border-color:var(--accent);color:var(--accent)}
+#status{margin-left:auto;color:var(--muted);font-size:13px;text-align:right}
+#status.warn{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:12px 14px}
+.kpi span{color:var(--muted);display:block}
+.kpi b{font-size:26px;font-weight:600}
+.kpi small{color:var(--muted);margin-left:4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px}
+.panel h2{margin:0 0 8px;font-size:15px;font-weight:600}
+.panel canvas{max-height:260px}
+.tablewrap{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+.empty{padding:48px;text-align:center;color:var(--muted)}
+.empty .hint{margin-top:8px;font-size:13px}
+.pager{display:flex;align-items:center;gap:12px;margin-top:10px}
+.pager span{color:var(--muted);font-size:13px}
+</style>
 </head>
-<body class="bg-[#f0f6ff] text-slate-800 min-h-screen font-sans antialiased">
+<body>
 
-    <!-- ============================================================= -->
-    <!-- SCREEN 1: LOGIN PORTAL (Mirrors Screenshot 1 Exactly)         -->
-    <!-- ============================================================= -->
-    <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-tr from-[#e3effd] via-[#f0f6ff] to-[#eaf3fe] p-4">
-        <div class="bg-white p-8 md:p-12 rounded-[24px] shadow-2xl shadow-blue-900/5 max-w-md w-full border border-white space-y-6">
-            <!-- NEW EMBEDDED IMAGE HERO BANNER -->
-	<div class="w-full text-center space-y-4">
-    		<!-- Frog Illustration Asset -->
-    		<img src="beduk_crop.png" alt="Beduk Portal Illustration" class="w-full h-auto rounded-lg mx-auto max-h-[220px] object-contain">
-    
-    		<!-- Optional: Minimal text below banner if needed, otherwise leave blank to let the image sign-in text handle it -->
-    		<div class="pt-2">
-        		<h2 class="text-xl font-bold text-[#1a2b49] tracking-tight">Welcome to Beduk</h2>
-        		<p class="text-[11px] text-slate-400 mt-0.5">Please login to continue to telemetry dashboard</p>
-    		</div>
-	</div>
+<section id="login">
+  <div class="login-card">
+    <h1>Welcome to NexSwan</h1>
+    <p>Sign in to see your Dashboard.</p>
+    <form id="loginForm">
+      <label for="u">Username</label>
+      <input id="u" autocomplete="username" required>
+      <label for="p">Password</label>
+      <input id="p" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Sign in</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
+</section>
 
-            <div id="login-error" class="hidden text-xs bg-rose-50 border border-rose-200 text-rose-600 px-3 py-2 rounded-xl">
-                Invalid credentials entered. Please try again.
-            </div>
-            <form onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-[#1a2b49] mb-1.5">Username</label>
-                    <input type="text" id="username" value="admin" class="w-full bg-[#fcfdfe] border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#0074d9] transition-colors" required>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-[#1a2b49] mb-1.5">Password</label>
-                    <input type="password" id="password" value="admin123" class="w-full bg-[#fcfdfe] border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#0074d9] transition-colors" required>
-                </div>
-                <button type="submit" class="w-full bg-gradient-to-r from-[#1860cb] to-[#12a1df] hover:opacity-95 text-white font-semibold py-2.5 rounded-xl shadow-md text-xs tracking-wide transition-all cursor-pointer">
-                    Sign in
-                </button>
-            </form>
-            <div class="text-center">
-                <p class="text-[11px] text-slate-400">Demo access: <span class="font-mono text-slate-500">admin / admin123</span></p>
-            </div>
+<section id="app" class="hidden">
+  <header>
+    <h1 id="title">Dashboard</h1>
+    <div class="bar">
+      <select id="deviceSel" aria-label="Device"></select>
+      <button class="btn ghost" id="refresh" title="Fetch the latest data from the server">Refresh</button>
+      <span class="who" id="who"></span>
+      <button class="btn ghost" id="logout">Sign out</button>
+    </div>
+  </header>
+  <main>
+    <div class="filters" id="filters">
+      <div class="grp">
+        <label>Quick range</label>
+        <div class="chips">
+          <button class="btn ghost sm" data-days="1">Today</button>
+          <button class="btn ghost sm" data-days="7">Last 7 days</button>
+          <button class="btn ghost sm" data-days="30">Last 30 days</button>
         </div>
+      </div>
+      <div class="grp"><label for="fromDate">From</label><input type="date" id="fromDate"></div>
+      <div class="grp"><label for="toDate">To</label><input type="date" id="toDate"></div>
+      <button class="btn sm" id="apply">Apply</button>
+      <button class="btn ghost sm" id="export">Export to Excel</button>
+      <div id="status" role="status"></div>
     </div>
-
-    <!-- ============================================================= -->
-    <!-- SCREEN 2: METRICS DASHBOARD (Mirrors Screenshot 2 Exactly)    -->
-    <!-- ============================================================= -->
-    <div id="dashboard-screen" class="hidden min-h-screen flex flex-col bg-[#f8faff]">
-        
-        <header class="bg-white border-b border-slate-100 px-8 py-3 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2">
-                <div class="bg-[#0074d9] text-white font-extrabold text-lg h-8 w-8 rounded-lg flex items-center justify-center">B</div>
-                <span class="text-lg font-bold tracking-tight text-[#1a2b49]">Beduk</span>
-            </div>
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
-                    <span class="bg-[#0b2545] text-cyan-400 text-[10px] font-bold h-6 w-6 rounded-full flex items-center justify-center">AD</span>
-                    <span class="text-xs font-medium text-[#1a2b49]">Administrator</span>
-                </div>
-                <button onclick="handleLogout()" class="text-xs font-semibold text-slate-400 border border-slate-200 hover:bg-slate-50 px-3 py-1.5 rounded-xl transition-all cursor-pointer">
-                    Log out
-                </button>
-            </div>
-        </header>
-
-        <main class="flex-1 p-8 space-y-6 max-w-[1600px] w-full mx-auto">
-            
-            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                <div>
-                    <h2 class="text-2xl font-bold text-[#1a2b49]">Device Monitoring</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Live parameter snapshot from the selected time.</p>
-                </div>
-                <div id="status-badges" class="flex flex-wrap gap-x-6 gap-y-2 text-[11px] text-slate-400 font-sans bg-transparent py-2">
-                    <div>Records: <span id="badge-records" class="font-semibold text-slate-700">0</span></div>
-                    <div class="border-l border-slate-200 pl-4">IMEI: <span id="badge-imei" class="font-semibold text-slate-700">---</span></div>
-                    <div class="border-l border-slate-200 pl-4">Latest: <span id="badge-time" class="font-semibold text-slate-700">---</span></div>
-                    <div class="border-l border-slate-200 pl-4">Signal: <span id="badge-signal" class="font-semibold text-slate-700">---</span></div>
-                </div>
-            </div>
-
-            <div class="bg-white p-4 rounded-[16px] border border-slate-100 shadow-sm flex flex-col md:flex-row items-center gap-3">
-                <div class="relative w-full md:w-auto">
-                    <input type="text" id="dateTimeInput" class="w-full md:w-64 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 focus:outline-none" readonly>
-                </div>
-                <input type="text" id="endpointInput" placeholder="API endpoint (optional)" class="w-full md:flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs placeholder:text-slate-400 focus:outline-none">
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <button onclick="fetchData()" class="w-full md:w-auto bg-[#1860cb] hover:bg-blue-700 text-white font-semibold px-5 py-2 text-xs rounded-xl shadow transition-all cursor-pointer">
-                        Load dashboard
-                    </button>
-                    <button onclick="useSampleData()" class="w-full md:w-auto bg-slate-50 hover:bg-slate-100 text-slate-500 font-semibold px-4 py-2 text-xs rounded-xl border border-slate-200 transition-all cursor-pointer">
-                        Use sample data
-                    </button>
-                </div>
-            </div>
-
-            <div id="alert-notice" class="bg-blue-50/60 border border-blue-100 text-blue-700 text-xs px-4 py-2.5 rounded-xl flex items-center gap-2">
-                <span id="notice-marker" class="h-1.5 w-1.5 rounded-full bg-blue-500 animate-ping"></span>
-                <span id="notice-text">System initialization ready. Click Load dashboard.</span>
-            </div>
-
-            <div class="space-y-4">
-                <div class="flex items-center justify-between bg-transparent w-full">
-                    <div class="flex items-center gap-1 bg-slate-200/50 p-1 rounded-xl">
-                        <button onclick="switchTab('table')" id="tab-btn-table" class="bg-white text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer">
-                            Tabular report
-                        </button>
-                        <button onclick="switchTab('chart')" id="tab-btn-chart" class="text-slate-500 hover:text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg transition-all cursor-pointer">
-                            Charts
-                        </button>
-                    </div>
-                    <input type="text" id="searchField" onkeyup="filterLogTable()" placeholder="🔍 Filter rows by timestamp/IMEI..." class="hidden md:block bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-[#1860cb] w-64 shadow-sm">
-                </div>
-
-                <!-- VIEW PANEL A: TABULAR LOG GRIDS -->
-                <div id="view-table" class="bg-white border border-slate-100 rounded-xl shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse" id="mainDataTable">
-                            <thead>
-                                <tr class="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold tracking-wider text-slate-400 uppercase font-sans">
-                                    <th class="p-4 pl-6">Logged At</th>
-                                    <th class="p-4">IMEI</th>
-                                    <th class="p-4">Signal</th>
-                                    <th class="p-4 text-[#1a2b49]">P1</th>
-                                    <th class="p-4">P2</th>
-                                    <th class="p-4">P3</th>
-                                    <th class="p-4">P4</th>
-                                    <th class="p-4">P5</th>
-                                    <th class="p-4">P6</th>
-                                    <th class="p-4">P7</th>
-                                    <th class="p-4">P8</th>
-                                    <th class="p-4">P9</th>
-                                    <th class="p-4 pr-6">DI</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tableBody" class="text-xs divide-y divide-slate-100 text-slate-600 font-sans">
-                                <tr>
-                                    <td colspan="13" class="p-8 text-center text-slate-400 font-medium">No dashboard telemetry streams loaded. Click load metrics.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div id="view-chart" class="hidden bg-white p-6 border border-slate-100 rounded-xl shadow-sm">
-                    <div class="h-[380px] relative w-full">
-                        <canvas id="telemetryChart"></canvas>
-                    </div>
-                </div>
-
-            </div>
-        </main>
+    <div class="kpis" id="kpis"></div>
+    <div class="charts" id="charts"></div>
+    <div class="tablewrap panel" id="tablePanel">
+      <h2>Recent readings</h2>
+      <table id="table"></table>
+      <div class="pager">
+        <button class="btn ghost sm" id="tablePrev">Prev</button>
+        <span id="tablePageInfo"></span>
+        <button class="btn ghost sm" id="tableNext">Next</button>
+      </div>
     </div>
+    <div class="empty hidden" id="empty">NO DATA AVAILABLE<div class="hint" id="emptyHint"></div></div>
+  </main>
+</section>
 
-    <script>
-        let myChart = null;
-        // Connected to your verified Azure function endpoint
-        const DEFAULT_API_URL = "https://nexswan-wiman-grhfdgera2due5cj.centralindia-01.azurewebsites.net/api/GetTelemetry";
+<script>
+/* ===================== SETTINGS ===================== */
+// "/api" works when hosted on Azure Static Web Apps with the Function App linked.
+// If hosted elsewhere, use the full URL, e.g. "https://<yourapp>.azurewebsites.net/api"
+// (and add this site's origin under the Function App's CORS settings).
+const API_BASE = "https://nexswan-wiman-grhfdgera2due5cj.centralindia-01.azurewebsites.net/api";
 
-        function initTimestamp() {
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const year = now.getFullYear();
-            let hours = now.getHours();
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const ampm = hours >= 12 ? 'PM' : 'AM';
-            hours = hours % 12;
-            hours = hours ? hours : 12; 
-            document.getElementById('dateTimeInput').value = `${day}-${month}-${year} ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+const DEFAULT_RANGE_DAYS = 7;   // range shown after sign-in
+const FETCH_LIMIT = 5000;       // newest readings requested per device and date range (server maximum: 20000)
+const CACHE_MAX_ENTRIES = 30;   // remembered device/date-range combinations
+
+// gatewayTimestamp is the device's own local clock, not UTC - currently IST (UTC+5:30) for this fleet.
+// Quick-range buttons and the auto-refresh check use this fixed offset (not the viewer's own timezone) to
+// decide what "today" is, so a reading works the same whether the dashboard is opened from Delhi or anywhere
+// else. If devices are ever deployed across multiple timezones, this single offset stops being correct and
+// each device's own offset would need to be tracked separately.
+const DEVICE_TZ_OFFSET_MINUTES = 330;
+
+// Per-client dashboards: the layout code is shared, only this config differs.
+// Key = clientId from the login token. Anything not listed falls back to "default".
+// widget types: kpi (latest value), line (history), bar (history), table (recent rows)
+// If "widgets" is omitted, one KPI + one line chart is generated per numeric reading.
+// chartPoints: charts are thinned to about this many points so long ranges stay fast.
+// Device names are NOT set here any more: the dropdown shows whatever name the backend
+// resolves from each device's DEVICE document in Cosmos DB (its "name" or "names" field).
+// To rename a device, edit that DEVICE document - no redeploy of this file needed.
+const CLIENT_CONFIG = {
+  // Which reading names to hide from the dashboard and Excel export is now controlled server-side
+  // (a SETTINGS document per client in appconfiguration), not here - see get_hidden_keys in
+  // function_app.py. GetTelemetry and ExportTelemetry both already leave hidden fields out.
+  default: { title: "Real Time monitoring", refreshSec: 60, chartPoints: 600 },
+  // Example (replace with your real clientId and reading keys):
+  // client1: {
+  //   title: "Client 1 – Plant A",
+  //   widgets: [
+  //     { type: "kpi",  key: "temp", label: "Temperature", unit: "°C" },
+  //     { type: "line", key: "temp", label: "Temperature trend" },
+  //     { type: "bar",  key: "energy", label: "Energy" },
+  //     { type: "table" }
+  //   ]
+  // }
+};
+/* ==================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
+let token = sessionStorage.getItem("token");
+let charts = [], timer = null;
+let tableRows = [], tableKeys = [], tablePage = 0;
+const TABLE_PAGE_SIZE = 20;
+let devices = [];            // [{id, name}] as returned by GetDevices - name is backend-assigned
+const cache = new Map();     // "device|from|to" -> { items, truncated, at }
+let current = null;          // what is on screen: { entry, fromCache }
+let reqSeq = 0;              // ignores answers that arrive after a newer request started
+
+function claims() {
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); }
+  catch { return {}; }
+}
+function cfg() { return { ...CLIENT_CONFIG.default, ...(CLIENT_CONFIG[claims().clientId] || {}) }; }
+
+function show(loggedIn) {
+  $("login").classList.toggle("hidden", loggedIn);
+  $("app").classList.toggle("hidden", !loggedIn);
+}
+function logout() {
+  sessionStorage.removeItem("token"); token = null; clearInterval(timer);
+  reqSeq++; cache.clear(); devices = []; current = null;
+  charts.forEach(c => c.destroy()); charts = []; show(false);
+}
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  try {
+    const res = await fetch(API_BASE + "/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("u").value.trim(), password: $("p").value })
+    });
+    if (!res.ok) { $("loginErr").textContent = res.status === 401 ? "Wrong username or password." : "Sign-in failed. Try again."; return; }
+    token = (await res.json()).token;
+    sessionStorage.setItem("token", token); $("p").value = "";
+    start();
+  } catch { $("loginErr").textContent = "Can't reach the server. Check your connection."; }
+});
+
+/* ---------- date helpers (dates are plain calendar days, sent as yyyymmdd) ---------- */
+const pad = n => String(n).padStart(2, "0");
+// "Now" expressed as the device fleet's own local clock (see DEVICE_TZ_OFFSET_MINUTES), not the viewer's.
+// Date.now() is timezone-agnostic (true UTC epoch), so adding the fixed offset and reading it back with the
+// UTC getters below gives IST wall-clock fields regardless of what timezone the browser itself is in.
+function deviceNow() { return new Date(Date.now() + DEVICE_TZ_OFFSET_MINUTES * 60000); }
+const deviceDateStr = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;  // for <input type=date>
+const compact = v => v.replace(/-/g, "");                                                              // 2026-09-28 -> 20260928
+function setRange(days) {
+  const to = deviceNow(), from = deviceNow();
+  from.setUTCDate(to.getUTCDate() - (days - 1));
+  $("fromDate").value = deviceDateStr(from); $("toDate").value = deviceDateStr(to);
+  $("toDate").max = $("fromDate").max = deviceDateStr(to);
+}
+function range() { return { from: compact($("fromDate").value), to: compact($("toDate").value) }; }
+function rangeIncludesToday() { return $("toDate").value >= deviceDateStr(deviceNow()); }
+function markPreset() {
+  const to = $("toDate").value, from = $("fromDate").value, today = deviceDateStr(deviceNow());
+  document.querySelectorAll(".chips button").forEach(b => {
+    const d = deviceNow(); d.setUTCDate(d.getUTCDate() - (Number(b.dataset.days) - 1));
+    b.classList.toggle("on", to === today && from === deviceDateStr(d));
+  });
+}
+
+function setStatus(msg, warn) { $("status").textContent = msg; $("status").classList.toggle("warn", !!warn); }
+
+/* ---------- server calls ---------- */
+async function api(path, params) {
+  const res = await fetch(API_BASE + path + "?" + new URLSearchParams(params), { headers: { Authorization: "Bearer " + token } });
+  if (res.status === 401 || res.status === 403) { logout(); const e = new Error("auth"); e.auth = true; throw e; }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res;
+}
+
+async function loadDevices() {
+  try {
+    const list = (await (await api("/GetDevices", {})).json()).devices || [];
+    devices = list.slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+  } catch (e) { if (e.auth) throw e; /* keep the previous list */ }
+  fillDevices();
+}
+
+function fillDevices() {
+  const sel = $("deviceSel"), prev = sel.value;
+  sel.innerHTML = devices.map(d => {
+    const label = d.hasData ? d.name : `${d.name} — NO DATA AVAILABLE`;
+    return `<option value="${esc(d.id)}"${d.hasData ? "" : " class=\"no-data\""}>${esc(label)}</option>`;
+  }).join("");
+  if (devices.some(d => d.id === prev)) sel.value = prev;
+}
+function deviceName(id) { return (devices.find(d => d.id === id) || {}).name || id; }
+
+// Shows the selected device + dates. Uses the remembered answer when there is one; only asks the server when
+// the combination was never loaded, or when force is true (Refresh button / automatic refresh of ranges ending today).
+async function loadView(force = false, silent = false) {
+  const dev = $("deviceSel").value, { from, to } = range();
+  if (!dev) { current = null; return render(); }
+  if (!from || !to) { setStatus("Pick a From and To date.", true); return; }
+  if (from > to) { setStatus("'From' is after 'To'.", true); return; }
+
+  const key = `${dev}|${from}|${to}`, seq = ++reqSeq;
+  let entry = cache.get(key), fromCache = true;
+  if (!entry || force) {
+    if (!silent) setStatus("Loading…");
+    try {
+      const data = await (await api("/GetTelemetry", { deviceId: dev, from, to, limit: FETCH_LIMIT })).json();
+      entry = { items: data.items || [], truncated: !!data.truncated, availableRange: data.availableRange || null, at: new Date() };
+      cache.delete(key); cache.set(key, entry);
+      while (cache.size > CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value);
+      fromCache = false;
+    } catch (e) {
+      if (e.auth) return;
+      if (seq === reqSeq) setStatus("Could not load data. Check your connection and press Refresh.", true);
+      return;
+    }
+  }
+  if (seq !== reqSeq) return;        // a newer selection replaced this one
+  current = { entry, fromCache };
+  markPreset(); render();
+}
+
+/* ---------- controls ---------- */
+$("logout").onclick = logout;
+$("refresh").onclick = async () => { try { await loadDevices(); await loadView(true); } catch {} };
+$("deviceSel").onchange = () => loadView(false);
+$("apply").onclick = () => loadView(false);
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { setRange(Number(b.dataset.days)); loadView(false); });
+
+$("export").onclick = async () => {
+  const dev = $("deviceSel").value, { from, to } = range(), btn = $("export");
+  if (!dev || !from || !to || from > to) { setStatus("Choose a device and a valid date range first.", true); return; }
+  btn.disabled = true; setStatus("Preparing Excel file…");
+  try {
+    const res = await api("/ExportTelemetry", { deviceId: dev, from, to });
+    const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement("a");
+    const name = String(deviceName(dev)).replace(/[^\w.-]+/g, "_");
+    a.href = url; a.download = `${name}_${from}_${to}.xlsx`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    setStatus("Excel file downloaded.");
+  } catch (e) { if (!e.auth) setStatus("Export failed. Try a shorter range.", true); }
+  finally { btn.disabled = false; }
+};
+
+// Gateway time arrives as yyyymmddhhmmss (e.g. 20260928081500) -> 28/09/2026 08:15
+const fmtTime = t => {
+  const s = String(t), m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`;
+  const d = new Date(t); if (isNaN(d)) return s;
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const isNum = v => typeof v === "number" && isFinite(v);
+const fmtClock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+// Keeps charts light on long ranges: picks evenly spaced points and always keeps the newest one.
+function thin(arr, max) {
+  if (arr.length <= max) return arr;
+  const out = [], step = arr.length / max;
+  for (let i = 0; i < max; i++) out.push(arr[Math.floor(i * step)]);
+  out[out.length - 1] = arr[arr.length - 1];
+  return out;
+}
+
+function render() {
+  charts.forEach(c => c.destroy()); charts = [];
+  const c = cfg();
+  $("title").textContent = c.title;
+  const cl = claims();
+  $("who").textContent = [cl.username, cl.clientId].filter(Boolean).join(" · ");
+
+  const items = current ? current.entry.items : [];
+  // Raw readings and backend-calculated values are shown together (calculated names are added next to raw ones).
+  const data = items.map(r => ({ ...r, readings: { ...(r.readings || {}), ...(r.calculated || {}) } }));
+  const units = Object.assign({}, ...data.map(r => r.calculatedUnits || {}));
+  const empty = !data.length;
+  $("empty").classList.toggle("hidden", !empty);
+  ["kpis","charts","tablePanel"].forEach(x => $(x).classList.toggle("hidden", empty));
+  if (empty) {
+    const ar = current && current.entry.availableRange;
+    $("emptyHint").textContent = !current ? "" : ar
+      ? `Readings do exist for this device: ${fmtTime(ar.min)} to ${fmtTime(ar.max)} (${ar.count.toLocaleString()} total) — widen the date range above to see them.`
+      : "No readings have ever been recorded for this device under your account.";
+    setStatus("");
+    return;
+  }
+  $("emptyHint").textContent = "";
+
+  if (current.entry.truncated) {
+    setStatus(`Showing the newest ${data.length.toLocaleString()} readings of this range. Narrow the dates to see all (Excel export includes up to 50,000).`, true);
+  } else {
+    setStatus(`${data.length.toLocaleString()} readings · ${current.fromCache ? "from memory, loaded " + fmtClock(current.entry.at) + " (press Refresh for the latest)" : "loaded " + fmtClock(current.entry.at)}`);
+  }
+
+  const keys = [...new Set(data.flatMap(r => Object.keys(r.readings || {})))].filter(k => data.some(r => isNum((r.readings||{})[k])));
+  const widgets = c.widgets || [...keys.map(k => ({ type:"kpi", key:k, unit:units[k] })), ...keys.map(k => ({ type:"line", key:k })), { type:"table" }];
+
+  $("kpis").innerHTML = ""; $("charts").innerHTML = "";
+  $("tablePanel").classList.add("hidden");
+  const last = data[data.length - 1];
+
+  widgets.forEach(w => {
+    const label = w.label || w.key;
+    if (w.type === "kpi") {
+      const v = (last.readings || {})[w.key];
+      $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi"><span>${esc(label)}</span><b>${esc(v ?? "–")}</b><small>${esc(w.unit || "")}</small></div>`);
+    } else if (w.type === "line" || w.type === "bar") {
+      const wrap = document.createElement("div"); wrap.className = "panel";
+      wrap.innerHTML = `<h2>${esc(label)}</h2><canvas></canvas>`; $("charts").appendChild(wrap);
+      const series = thin(data.filter(r => isNum((r.readings||{})[w.key])), c.chartPoints || 600);
+      charts.push(new Chart(wrap.querySelector("canvas"), {
+        type: w.type,
+        data: { labels: series.map(r => fmtTime(r.gatewayTimestamp)),
+                datasets: [{ label, data: series.map(r => r.readings[w.key]), borderColor:"#0b8f7a", backgroundColor: w.type==="bar" ? "#0b8f7a" : "rgba(11,143,122,.15)", pointRadius:0, borderWidth:2, tension:.25, fill: w.type==="line" }] },
+        options: {
+          responsive:true, animation:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ maxTicksLimit:6 } } },
+          // Hover/tooltip picks the nearest point along the x-axis instead of requiring the cursor
+          // sit exactly on the drawn line - much easier to read on a dense or noisy series.
+          interaction: { mode: "index", intersect: false }
         }
+      }));
+    } else if (w.type === "table") {
+      $("tablePanel").classList.remove("hidden");
+      tableRows = data.slice().reverse();  // newest first, every fetched row - not just the latest 20
+      tableKeys = keys;
+      tablePage = 0;
+      renderTablePage();
+    }
+  });
+}
 
-        function handleLogin(event) {
-            event.preventDefault();
-            const u = document.getElementById('username').value.trim();
-            const p = document.getElementById('password').value.trim();
+function renderTablePage() {
+  const totalPages = Math.max(1, Math.ceil(tableRows.length / TABLE_PAGE_SIZE));
+  tablePage = Math.min(Math.max(tablePage, 0), totalPages - 1);
+  const start = tablePage * TABLE_PAGE_SIZE;
+  const pageRows = tableRows.slice(start, start + TABLE_PAGE_SIZE);
+  $("table").innerHTML = `<tr><th>Time</th><th>Signal</th>${tableKeys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>` +
+    pageRows.map(r => `<tr><td>${fmtTime(r.gatewayTimestamp)}</td><td>${esc(r.signalStrength ?? "")}</td>${tableKeys.map(k=>`<td>${esc((r.readings||{})[k] ?? "")}</td>`).join("")}</tr>`).join("");
+  $("tablePageInfo").textContent = `Page ${tablePage + 1} of ${totalPages} (${tableRows.length.toLocaleString()} rows)`;
+  $("tablePrev").disabled = tablePage === 0;
+  $("tableNext").disabled = tablePage >= totalPages - 1;
+}
+$("tablePrev").onclick = () => { tablePage--; renderTablePage(); };
+$("tableNext").onclick = () => { tablePage++; renderTablePage(); };
 
-            if (u === "admin" && p === "admin123") {
-                document.getElementById('login-screen').classList.add('hidden');
-                document.getElementById('dashboard-screen').classList.remove('hidden');
-                initTimestamp();
-                fetchData(); 
-            } else {
-                document.getElementById('login-error').classList.remove('hidden');
-            }
-        }
+async function start() {
+  show(true);
+  setRange(DEFAULT_RANGE_DAYS);
+  try { await loadDevices(); await loadView(); } catch { return; }
+  clearInterval(timer);
+  // Automatic refresh only re-fetches ranges that end today; past ranges never change, so they stay remembered.
+  timer = setInterval(() => { if (token && rangeIncludesToday()) loadView(true, true); }, (cfg().refreshSec || 30) * 1000);
+}
 
-        function handleLogout() {
-            document.getElementById('dashboard-screen').classList.add('hidden');
-            document.getElementById('login-screen').classList.remove('hidden');
-        }
-
-        function switchTab(type) {
-            const tblBtn = document.getElementById('tab-btn-table');
-            const chrBtn = document.getElementById('tab-btn-chart');
-            const tblView = document.getElementById('view-table');
-            const chrView = document.getElementById('view-chart');
-            const searchField = document.getElementById('searchField');
-
-            if (type === 'table') {
-                tblBtn.className = "bg-white text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer";
-                chrBtn.className = "text-slate-500 hover:text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg transition-all cursor-pointer";
-                tblView.classList.remove('hidden');
-                chrView.classList.add('hidden');
-                searchField.classList.remove('hidden');
-            } else {
-                chrBtn.className = "bg-white text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer";
-                tblBtn.className = "text-slate-500 hover:text-[#1a2b49] text-xs font-bold px-4 py-1.5 rounded-lg transition-all cursor-pointer";
-                chrView.classList.remove('hidden');
-                tblView.classList.add('hidden');
-                searchField.classList.add('hidden');
-                if(myChart) { myChart.update(); }
-            }
-        }
-
-        async function fetchData() {
-            const inputVal = document.getElementById('endpointInput').value.trim();
-            const targetUrl = inputVal ? inputVal : DEFAULT_API_URL;
-            
-            document.getElementById('notice-marker').className = "h-1.5 w-1.5 rounded-full bg-blue-500 animate-ping";
-            document.getElementById('notice-text').innerText = "Querying live database container telemetry entries data stream...";
-
-            try {
-                const response = await fetch(targetUrl);
-                const data = await response.json();
-
-                if(!data || data.length === 0) {
-                    document.getElementById('notice-marker').className = "h-1.5 w-1.5 rounded-full bg-amber-500";
-                    document.getElementById('notice-text').innerText = "Connection verified, but target analytics database collection reports empty telemetry data.";
-                    return;
-                }
-
-                document.getElementById('notice-marker').className = "h-1.5 w-1.5 rounded-full bg-emerald-500";
-                document.getElementById('notice-text').innerText = `${data.length} records loaded successfully from live Azure database API response.`;
-                processTelemetryBatch(data);
-            } catch (error) {
-                console.error("API Fetch Error Details:", error);
-                document.getElementById('notice-marker').className = "h-1.5 w-1.5 rounded-full bg-rose-500";
-                document.getElementById('notice-text').innerText = "Network Error: Could not connect to Azure API. Displaying local diagnostic sample framework.";
-                useSampleData();
-            }
-        }
-
-        function useSampleData() {
-            const sampleData = [{
-                gatewayTimestamp: "2026-03-16 21:00:30",
-                imei: "868651062767890",
-                signalStrength: 89,
-                slaveId: 1,
-                readings: { P1: 40, P2: 40, P3: 40, P4: 40, P5: 40, P6: 40, P7: 40, P8: 40, P9: 40, P10: 40 }
-            }];
-            document.getElementById('notice-marker').className = "h-1.5 w-1.5 rounded-full bg-emerald-500";
-            document.getElementById('notice-text').innerText = "1 record loaded from sample response.";
-            processTelemetryBatch(sampleData);
-        }
-
-        function processTelemetryBatch(data) {
-            const latest = data[data.length - 1];
-
-            document.getElementById('badge-records').innerText = data.length;
-            document.getElementById('badge-imei').innerText = latest.imei || "---";
-            document.getElementById('badge-time').innerText = latest.gatewayTimestamp || "---";
-            document.getElementById('badge-signal').innerText = latest.signalStrength ? latest.signalStrength + "%" : "89%";
-
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = "";
-
-            const displayList = [...data].reverse();
-
-            displayList.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50/60 transition-colors text-slate-700 font-medium";
-                
-                const r = item.readings || {};
-                const sigVal = item.signalStrength ? item.signalStrength + "%" : "89%";
-                
-                tr.innerHTML = `
-                    <td class="p-4 pl-6 text-slate-500 font-normal">${item.gatewayTimestamp || '---'}</td>
-                    <td class="p-4 text-slate-500 font-normal">${item.imei || '---'}</td>
-                    <td class="p-4">${sigVal}</td>
-                    <td class="p-4 text-slate-900 font-bold">${r.P1 !== undefined ? r.P1 : (item.P1 || '40')}</td>
-                    <td class="p-4 text-slate-500">${r.P2 !== undefined ? r.P2 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P3 !== undefined ? r.P3 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P4 !== undefined ? r.P4 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P5 !== undefined ? r.P5 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P6 !== undefined ? r.P6 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P7 !== undefined ? r.P7 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P8 !== undefined ? r.P8 : '40'}</td>
-                    <td class="p-4 text-slate-500">${r.P9 !== undefined ? r.P9 : '40'}</td>
-                    <td class="p-4 pr-6 text-slate-400">${r.P10 !== undefined ? r.P10 : '40'}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            const chartLabels = data.map(item => {
-                const t = item.gatewayTimestamp || "";
-                return t.length > 10 ? t.substring(11, 19) : t;
-            });
-            const chartValues = data.map(item => {
-                if(item.readings && item.readings.P1 !== undefined) return item.readings.P1;
-                return item.P1 || 40;
-            });
-
-            renderLineChart(chartLabels, chartValues);
-        }
-
-        function renderLineChart(labels, values) {
-            const ctx = document.getElementById('telemetryChart').getContext('2d');
-            if(myChart) { myChart.destroy(); }
-
-            myChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Modbus Telemetry Curve Value (P1)',
-                        data: values,
-                        borderColor: '#1860cb',
-                        backgroundColor: 'rgba(24, 96, 203, 0.01)',
-                        borderWidth: 2,
-                        pointBackgroundColor: '#12a1df',
-                        pointHoverRadius: 6,
-                        tension: 0.15,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { labels: { font: { family: 'sans-serif', size: 11 } } } },
-                    scales: {
-                        x: { grid: { color: '#f8fafc' }, ticks: { color: '#94a3b8' } },
-                        y: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8' } }
-                    }
-                }
-            });
-        }
-
-        function filterLogTable() {
-            const filter = document.getElementById("searchField").value.toUpperCase();
-            const rows = document.getElementById("tableBody").getElementsByTagName("tr");
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName("td");
-                if (cells.length > 0) {
-                    const textMatch = (cells[0].innerText + cells[1].innerText).toUpperCase().indexOf(filter) > -1;
-                    rows[i].style.display = textMatch ? "" : "none";
-                }
-            }
-        }
-    </script>
+token ? start() : show(false);
+</script>
 </body>
 </html>
